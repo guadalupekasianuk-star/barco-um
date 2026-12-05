@@ -235,6 +235,7 @@ body.admin #admb{display:block}
 .waves i:nth-child(1){inset:6px 14px 6px -6px}.waves i:nth-child(2){inset:0 6px 0 -14px;animation-delay:.25s}
 @keyframes w{50%{opacity:.15}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -535,6 +536,17 @@ function paintDir(){dirEl.querySelector('[data-g=cred]').classList.toggle('on',S
 let seenAn='';try{seenAn=localStorage.getItem('um-an')||''}catch(e){}
 function showAn(){const an=posts.filter(p=>p.kind==='anuncio').sort((a,b)=>b.ts-a.ts)[0];if(!an||an.id===seenAn||cur!=='orden')return;seenAn=an.id;try{localStorage.setItem('um-an',an.id)}catch(e){}
  const d=document.createElement('div');d.className='anpop';d.innerHTML=`<div class="crn">♛</div><div><small>Anuncio del Directorio</small>${esc(an.text)}</div><button aria-label="Cerrar">×</button>`;document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.classList.add('out'),9000);setTimeout(()=>d.remove(),9600)}
+/* ---------- datos compartidos (Supabase fuera de Claude) ---------- */
+const SB_URL='https://pcotrlcotknmuzczdssx.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjb3RybGNvdGtubXV6Y3pkc3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NTI3OTUsImV4cCI6MjExMjAyODc5NX0.WSTDiEYsPZ5x8lESrWo4rriE6ZF4-s3iAcyRkD3-vkU';
+function sbDB(){const sb=window.supabase.createClient(SB_URL,SB_KEY),T='docs';const ok=r=>{if(r.error)throw r.error;return r};
+ return{sb:true,collection(c){return{
+  doc(id){return{set:d=>sb.from(T).upsert({col:c,id,data:d}).then(ok),
+   update:async d=>{const r=ok(await sb.from(T).select('data').eq('col',c).eq('id',id).maybeSingle());return sb.from(T).upsert({col:c,id,data:{...(r.data?.data||{}),...d}}).then(ok)},
+   delete:()=>sb.from(T).delete().eq('col',c).eq('id',id).then(ok)}},
+  onSnapshot(cb,err){const M=new Map();const emit=()=>cb([...M.values()]);
+   const load=async()=>{const all=[];for(let f=0;;f+=500){const r=await sb.from(T).select('id,data').eq('col',c).range(f,f+499);if(r.error){err&&err(r.error);return}all.push(...r.data);if(r.data.length<500)break}M.clear();all.forEach(x=>M.set(x.id,{id:x.id,...x.data}));emit()};
+   load();sb.channel('c-'+c).on('postgres_changes',{event:'*',schema:'public',table:T,filter:'col=eq.'+c},p=>{if(p.eventType==='DELETE'){M.delete(p.old.id);emit()}else if(p.new&&p.new.data){M.set(p.new.id,{id:p.new.id,...p.new.data});emit()}else load()}).subscribe();
+   setInterval(load,60000);return()=>{}}}}}}
 /* ---------- datos compartidos ---------- */
 let posts=[],likes={},db=null;
 const mine=()=>{try{return JSON.parse(localStorage.getItem('um-liked')||'{}')}catch(e){return{}}};
@@ -552,6 +564,13 @@ async function toggleLike(id,ev){const b=document.querySelector(`[data-like="${C
 (async()=>{try{fotos=JSON.parse(localStorage.getItem('um-fotos')||'{}')}catch(e){}posts=LOC();renderAll();
  try{const u=await window.claude?.use?.('user');ADMIN=!!(await u?.isOwner());if(ADMIN){document.body.classList.add('admin');if(cur==='hola')render('hola')}}catch(e){}
  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+ if(!db&&window.supabase&&SB_URL.indexOf('http')===0){try{db=sbDB()}catch(e){db=null}}
+ if(db&&db.sb&&ADMIN){try{if(!localStorage.getItem('um-migrated')){const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+  for(const [n,c] of Object.entries(L('um-creds','{}')))await db.collection('creds').doc(slug(n)).set({...Object.fromEntries(CK.map(k=>[k,c[k]??null])),name:n,ts:Date.now()});
+  for(const [id,img] of Object.entries(L('um-fotos','{}')))await db.collection('fotos').doc(id).set({img});
+  for(const [id,img] of Object.entries(L('um-primer','{}')))await db.collection('primer').doc(id).set({img});
+  for(const p of L('um-posts','[]'))if(p&&p.id)await db.collection('posts').doc(p.id).set(p);
+  localStorage.setItem('um-migrated','1')}}catch(e){console.log('migr',e)}}
  if(!db)return;
  const t=setTimeout(()=>{},10000);
  try{db.collection('posts').onSnapshot(s=>{clearTimeout(t);posts=rows(s);renderAll()},()=>{});
