@@ -425,7 +425,7 @@ const eHint=el('equipo','<div class="o" style="left:270px;top:889px;font:700 11p
 let fotos={};
 const ePol=el('equipo','<div class="o paper" style="left:0;top:200px;width:390px;padding:16px 18px 30px;display:grid;grid-template-columns:1fr 1fr;gap:22px 18px;justify-items:center"></div>');
 const ROT=[.3,-4,3.9,1.7,-2.5,.1,-1.8,3];
-ePol.onclick=e=>{const d=e.target.closest('[data-p]');if(!d)return;const id='p-'+d.dataset.p;
+ePol.onclick=e=>{const d=e.target.closest('[data-p]');if(!d)return;if(!ADMIN&&d.dataset.p!==slug(S.name))return toast('Solo cada uno puede cambiar su foto ;)');const id='p-'+d.dataset.p;
  pick(async x=>{fotos[id]=x;paintPol();if(db){try{await db.collection('fotos').doc(id).set({img:x})}catch(e){toast('No se pudo subir la foto')}}else{try{localStorage.setItem('um-fotos',JSON.stringify(fotos))}catch(e){}}},420)};
 function paintPol(){ePol.innerHTML=teamOf(S.team).map((p,i)=>{const f=fotos['p-'+slug(p.n)]||(p.n===S.name?S.photo:CREDS[p.n]?.photo);const ok=f&&String(f).startsWith('data:image/');
  return `<div class="pola rise" style="--r:${ROT[i%8]}deg;animation-delay:${i*50}ms"><div class="ph" data-p="${slug(p.n)}" ${ok?`style="background-image:url(${f})"`:''}>${ok?'':'<span>+ foto</span>'}</div><div class="cap">${p.team===12?'♛ ':''}${esc(p.nick||p.no.split(' ')[0])}</div></div>`}).join('');relayout('equipo')}
