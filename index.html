@@ -255,7 +255,8 @@ if(!Object.keys(CREDS).length&&(S.firma||S.photo||S.draw))CREDS[S.name]=Object.f
 const slug=n=>n.normalize('NFD').replace(/[^\w]/g,'').toLowerCase();
 let DEV;try{DEV=localStorage.getItem('um-dev')||Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('um-dev',DEV)}catch(e){DEV='x'+Math.random()}
 let CLAIMS={};try{CLAIMS=JSON.parse(localStorage.getItem('um-claims')||'{}')}catch(e){}
-let ADMIN=false;
+let ADMIN=false;try{ADMIN=localStorage.getItem('um-admin')==='1'}catch(e){}
+if(ADMIN)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('admin'));
 const ADMIN_NAME='Guadalupe Paz';
 const taken=n=>!ADMIN&&(n===ADMIN_NAME||(CLAIMS[n]&&CLAIMS[n]!==DEV));
 async function choose(n){if(taken(n))return toast('Ese nombre ya está en uso');
@@ -316,7 +317,10 @@ dots.innerHTML=DOTS.map((t,i)=>`<b data-t="${t}" style="background:${TEAMS[t][1]
 dots.onclick=e=>{const t=e.target.dataset.t;if(t){ht=+t;render('hola')}};
 const admTag=el('hola','<div class="o admtag" style="left:24px;top:666px;width:342px">♛ Modo admin: podés entrar a cualquier perfil</div>');
 const hl=el('hola','<div class="o paper" style="left:0;top:690px;width:390px;padding:6px 24px 26px;background-position:0 -690px"></div>');
-hl.onclick=e=>{const r=e.target.closest('[data-n]');if(r&&!r.classList.contains('used'))choose(r.dataset.n)};
+hl.onclick=e=>{const r=e.target.closest('[data-n]');if(!r)return;if(r.dataset.n===ADMIN_NAME&&!ADMIN)return askPin();if(!r.classList.contains('used'))choose(r.dataset.n)};
+function askPin(){mod.classList.add('pmod');sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><div class="pm-l">Perfil protegido</div><h3 style="margin-top:8px">¿Sos Guadalupe?</h3><p class="s">Poné tu código de admin para entrar.</p><input type="password" inputmode="text" autocomplete="off" style="width:100%;height:46px;border:1px solid #dedbd3;border-radius:14px;padding:0 14px;font:600 16px Montserrat" aria-label="Código"><div class="pm-row"><button class="btn" data-ok="1">Entrar</button></div><p class="s pinerr" style="color:#a22140;display:none">Código incorrecto</p>`;
+ const i=$('input',sh);$('.x',sh).onclick=closeM;const go2=()=>{if(i.value.trim().toLowerCase()==='barcoum2026'){ADMIN=true;try{localStorage.setItem('um-admin','1')}catch(e){}document.body.classList.add('admin');closeM();choose(ADMIN_NAME)}else{$('.pinerr',sh).style.display='block';i.value='';i.focus()}};
+ $('[data-ok]',sh).onclick=go2;i.onkeydown=e=>{if(e.key==='Enter')go2()};openList=null;mod.classList.add('on');setTimeout(()=>i.focus(),200)}
 const LISTS={hola:hl};
 /* ---------- credencial (ficha y perso) ---------- */
 const GW={"A":137,"B":122,"C":97,"D":158,"E":144,"F":135,"G":152,"H":114,"I":72,"J":122,"K":142,"L":150,"M":146,"N":155,"O":158,"P":125,"Q":148,"R":128,"S":134,"T":143,"U":151,"V":142,"W":178,"X":149,"Y":102,"Z":234};
