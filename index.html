@@ -349,7 +349,7 @@ function cred(scr,x,y,cx,cy){el(scr,`<div class="o paper" style="left:${x-5}px;t
  el(scr,`<div class="clipx" style="left:${cx}px;top:${cy}px"></div>`);return c}
 function paintCred(c,st){if(c===pc&&typeof pPrev!=='undefined'&&pPrev)paintOne(pPrev,st,true);paintOne(c,st)}
 function paintOne(c,st,prev){
- const pp=person(st.who||S.name),tcol=TEAMS[pp.team][1];const bg=CRED[st.cred||0][1];
+ const pp=person(st.who||S.name),tcol=TEAMS[pp.team][1],dir=pp.team===12;if(!dir){if(st.cred===5)st={...st,cred:0};if(st.sig==='gold')st={...st,sig:null}}const bg=CRED[st.cred||0][1];
  c.style.background=bg;c.classList.toggle('gold',(st.cred||0)===5);$('.st',c).style.background=tcol;
  c.querySelectorAll('.ph').forEach(p=>{p.style.backgroundImage=st.photo?`url(${st.photo})`:'none'});
  $('.v1',c).textContent=pp.no.toUpperCase();$('.v2',c).textContent=pp.ap.toUpperCase();[[$('.v1',c),136],[$('.v2',c),121]].forEach(([v,a])=>v.style.fontSize=Math.min(15,a/(Math.max(1,v.textContent.length)*.68))+'px');$('.v3',c).textContent=(st.rol||'').toUpperCase();
@@ -410,7 +410,7 @@ function paintPerso(){
  if(!draft.cred&&draft.cred!==0)draft=Object.fromEntries(CK.map(k=>[k,S[k]]));iF.value=draft.firma||'';iR.value=draft.rol||'';
  sigRow.innerHTML=SIG.map(c=>`<span data-c="${c}" style="flex:none;width:32px;height:32px;border-radius:50%;background:${c};cursor:pointer;${draft.sig===c?'box-shadow:0 0 0 2.5px #fbfaf6,0 0 0 4.5px #2b2b2e':''}"></span>`).join('');
  const X=[2,75,146,221.5,280],W=[67,64.5,68.5,52,49.5];
- credRow.innerHTML=CRED.map((c,i)=>`<div class="pill ${draft.cred===i?'':'off'}" data-i="${i}" style="left:${X[i]}px;top:2.5px;width:${W[i]}px;height:31px;font-size:11px;${draft.cred===i?'background:#e15929;color:#fff':''}">${c[0]}</div>`).join('');
+ credRow.innerHTML=CRED.slice(0,5).map((c,i)=>`<div class="pill ${draft.cred===i?'':'off'}" data-i="${i}" style="left:${X[i]}px;top:2.5px;width:${W[i]}px;height:31px;font-size:11px;${draft.cred===i?'background:#e15929;color:#fff':''}">${c[0]}</div>`).join('');
  cx.clearRect(0,0,1026,678);hist=[];hint.style.opacity=draft.draw?0:1;if(draft.draw){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0,1026,678)};im.src=draft.draw}
  paintCred(pc,draft)}
 sigRow.onclick=e=>{const c=e.target.dataset.c;if(c){draft.sig=c;paintPerso()}};
