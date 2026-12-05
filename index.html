@@ -162,6 +162,9 @@ body.admin #admb{display:block}
 .cr-z{display:flex;align-items:center;gap:10px;color:#fff;font:700 18px Montserrat;width:min(300px,80vw)}.cr-z input{flex:1;accent-color:#73a850}
 .cr-b{display:flex;gap:10px}.cr-b button{height:44px;padding:0 22px;border:0;border-radius:99px;font:700 14px Montserrat;cursor:pointer}
 .cr-b [data-x]{background:rgba(255,255,255,.15);color:#fff}.cr-b [data-ok]{background:#73a850;color:#fff}
+.card.idle{animation:idleT 5s ease-in-out infinite}
+@keyframes idleT{0%,100%{transform:rotate(1.2deg) perspective(700px) rotateY(-5deg) rotateX(2deg)}50%{transform:rotate(1.2deg) perspective(700px) rotateY(5deg) rotateX(-2deg)}}
+.card.idle .shine{opacity:1;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 62%)!important;background-size:250% 100%!important;animation:sheen 4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* credencial */
 .card{position:absolute;width:342px;height:226px;border-radius:16px;overflow:hidden;transform-origin:0 0;transform:rotate(1.2deg);box-shadow:0 10px 24px rgba(0,0,0,.14);pointer-events:none;background:#f4f2ee}
@@ -648,7 +651,13 @@ function hearts(x,y){for(let i=0;i<6;i++){const d=document.createElement('i');d.
 (()=>{const z=hs('ficha',24,205,342,240,()=>{fc.classList.remove('bump');void fc.offsetWidth;fc.classList.add('bump')});z.style.borderRadius='16px';z.classList.add('nohl');
  const sh=document.createElement('div');sh.className='shine';fc.appendChild(sh);
  z.onpointermove=e=>{const r=z.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;fc.style.transform=`rotate(1.2deg) perspective(700px) rotateY(${px*6}deg) rotateX(${-py*5}deg)`;sh.style.background=`radial-gradient(circle at ${(px+.5)*100}% ${(py+.5)*100}%,rgba(255,255,255,.55),transparent 55%)`;sh.style.opacity=1};
- z.onpointerleave=()=>{fc.style.transform='';sh.style.opacity=0}})();
+ z.onpointerleave=e=>{if(e.pointerType==='mouse'){fc.style.transform='';sh.style.opacity=0}};
+ const touch=matchMedia('(hover: none)').matches;if(touch)fc.classList.add('idle');
+ let gyro=false;const ori=e=>{if(e.gamma==null||cur!=='ficha')return;if(!gyro){gyro=true;fc.classList.remove('idle')}
+  const gx=Math.max(-1,Math.min(1,e.gamma/25)),gy=Math.max(-1,Math.min(1,((e.beta||0)-45)/25));
+  fc.style.transform=`rotate(1.2deg) perspective(700px) rotateY(${gx*9}deg) rotateX(${-gy*7}deg)`;sh.style.opacity=1;sh.style.background=`radial-gradient(circle at ${(gx+1)*50}% ${(gy+1)*50}%,rgba(255,255,255,.6),transparent 55%)`};
+ if(touch&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function')addEventListener('deviceorientation',ori);
+ z.addEventListener('click',()=>{if(touch&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'&&!gyro)DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',ori)}).catch(()=>{})})})();
 /* ---------- primer modelo ---------- */
 let PRIMER={};try{PRIMER=JSON.parse(localStorage.getItem('um-primer')||'{}')}catch(e){}
 const QS=['¿Y vos, cuánto creciste desde ese primer modelo?','¿Qué le dirías a tu yo de ese primer modelo?','¿Te acordás de los nervios antes de tu primer discurso?','¿Qué te llevás de UM que no entra en ninguna credencial?','¿Quién te hizo sentir en casa la primera vez?','Si pudieras volver a ese día, ¿qué harías distinto?','¿En qué momento sentiste que UM ya era tuyo?'];
