@@ -203,7 +203,7 @@ body.admin #admb{display:block}
 .empty{font:500 13px Montserrat;color:#8a8a8f;text-align:center;padding:10px}
 /* tarjetas personas */
 .pc{background:#f2f1ef;border-radius:12px;height:209px;padding:10px;position:relative}
-.pc .ph{cursor:pointer;width:146px;height:110px;background:#d9d9d9 center/cover;border-radius:3px;filter:grayscale(1)}
+.pc .ph{cursor:pointer;width:146px;height:110px;background:#d9d9d9 center/cover;border-radius:3px}
 .pc .n{font:700 13px Montserrat;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .t{display:block;width:fit-content;margin-top:8px;height:25px;padding:0 14px;border-radius:99px;color:#fff;font:700 9.5px/25px Montserrat;max-width:146px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc .w{display:block;margin-top:8px;font:500 11px Montserrat;color:#8a8a8f;background:none;border:0;padding:0;cursor:pointer}
@@ -257,7 +257,7 @@ const CRED=[['blanco','#f4f2ee'],['crema','#f3e7c9'],['celeste','#d3ebf6'],['ros
 try{if(localStorage.getItem('um-v')!=='4'){Object.keys(localStorage).filter(k=>k.startsWith('um-')&&k!=='um-dev').forEach(k=>localStorage.removeItem(k));localStorage.setItem('um-v','4')}}catch(e){}
 let S={team:0,in:false,name:'Martina Tanda',firma:'',rol:'',sig:null,cred:0,photo:null,draw:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('um-cred2')||'{}'))}catch(e){}
-const CK=['firma','rol','sig','cred','photo','draw'];
+const CK=['firma','rol','sig','cred','photo','draw','pphoto'];
 let CREDS={};try{CREDS=JSON.parse(localStorage.getItem('um-creds')||'{}')}catch(e){}
 if(!Object.keys(CREDS).length&&(S.firma||S.photo||S.draw))CREDS[S.name]=Object.fromEntries(CK.map(k=>[k,S[k]]));
 const slug=n=>n.normalize('NFD').replace(/[^\w]/g,'').toLowerCase();
@@ -274,7 +274,7 @@ async function choose(n){if(taken(n))return toast('Ese nombre ya está en uso');
  {CLAIMS[n]=DEV;if(db)try{await db.collection('claims').doc(slug(n)).set({name:n,dev:DEV,ts:Date.now()})}catch(e){}}
  try{localStorage.setItem('um-claims',JSON.stringify(CLAIMS))}catch(e){}
  S.name=n;S.team=person(n).team;S.in=true;loadPerson(n);save();confetti(innerWidth/2,innerHeight/2);go('ficha')}
-function loadPerson(n){Object.assign(S,{firma:'',rol:'',sig:null,cred:0,photo:null,draw:null},CREDS[n]||{})}
+function loadPerson(n){Object.assign(S,{firma:'',rol:'',sig:null,cred:0,photo:null,draw:null,pphoto:null},CREDS[n]||{})}
 loadPerson(S.name);
 const save=()=>{try{localStorage.setItem('um-cred2',JSON.stringify({team:S.team,name:S.name,in:S.in}));localStorage.setItem('um-creds',JSON.stringify(CREDS))}catch(e){}};
 async function saveCred(){const c=Object.fromEntries(CK.map(k=>[k,S[k]??null]));CREDS[S.name]=c;save();
@@ -457,9 +457,9 @@ function people(){const me=person(S.name);return [me,...PEOPLE.filter(p=>p.n!==m
 function paintPersonas(){
  const q=pq.value.trim().toLowerCase();
  const L=people().filter(p=>(!q||p.n.toLowerCase().includes(q))&&(pf<0||p.team===pf));
- pGrid.innerHTML=L.length?L.map((p,i)=>{const t=TEAMS[p.team];const pp=p.n===S.name?S.photo:CREDS[p.n]?.photo;const ph=pp&&String(pp).startsWith('data:image/')?`style="background-image:url(${pp})"`:'';
+ pGrid.innerHTML=L.length?L.map((p,i)=>{const t=TEAMS[p.team];const pp=p.n===S.name?(S.pphoto||S.photo):(CREDS[p.n]?.pphoto||CREDS[p.n]?.photo);const ph=pp&&String(pp).startsWith('data:image/')?`style="background-image:url(${pp})"`:'';
   return `<div class="pc rise ${p.team===12?'vip':''}" style="animation-delay:${Math.min(i,12)*30}ms">${p.team===12?'<i class="crown">♛</i>':''}<div class="ph" ${ph}></div><button class="vc" data-c="${esc(p.n)}">Credencial</button><div class="n">${esc(p.ap)}, ${esc(p.no)}</div><span class="t" style="background:${t[1]}">${t[0]}</span><button class="w" data-n="${esc(p.n)}">${p.n===S.name?'Sos vos ;)':'Escribile algo'}</button></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Nadie con ese nombre.</div>';relayout('personas')}
-pGrid.onclick=e=>{const vc=e.target.dataset?.c;if(vc)return openCred(vc);const ph=e.target.closest('.ph');if(ph){const c=ph.parentNode.querySelector('[data-n]');if(c)return ADMIN||c.dataset.n===S.name?openPM(c.dataset.n):openCred(c.dataset.n)}const n=e.target.dataset?.n;if(n&&n!==S.name)openBoard({kind:'carta',title:'Para '+person(n).no.split(' ')[0],sub:'Le llega a "Lo que te dejaron".',filter:p=>p.to===n&&p.author===S.name&&!p.anon,extra:{to:n},anonOpt:true,listTitle:'Lo que ya le dejaste'})};
+pGrid.onclick=e=>{const vc=e.target.dataset?.c;if(vc)return openCred(vc);const ph=e.target.closest('.ph');if(ph){const c=ph.parentNode.querySelector('[data-n]');if(c)return ADMIN||c.dataset.n===S.name?frameCard(c.dataset.n):openCred(c.dataset.n)}const n=e.target.dataset?.n;if(n&&n!==S.name)openBoard({kind:'carta',title:'Para '+person(n).no.split(' ')[0],sub:'Le llega a "Lo que te dejaron".',filter:p=>p.to===n&&p.author===S.name&&!p.anon,extra:{to:n},anonOpt:true,listTitle:'Lo que ya le dejaste'})};
 
 /* ---------- 7 · lo que te dejaron ---------- */
 hs('dejaron',20,22,80,30,()=>go('ficha'));
@@ -654,6 +654,9 @@ function openPM(n){if(!(S.in&&n===S.name)&&!ADMIN)return;const p=person(n),own=n
   if(d.sv){const t=ta.value.trim();if(!t)return ta.focus();if(own?await post({kind:'crece',text:t,q:QS[qi]}):await post({kind:'carta',text:t,to:n,anon:false})){ta.value='';list()}}};
  const list=()=>{const L=own?posts.filter(x=>x.kind==='crece'&&x.author===S.name).sort((a,b)=>b.ts-a.ts):[];$('.pm-ans',sh).innerHTML=L.map(x=>`<div class="pm-a"><small>${esc(x.q||'')}</small>${esc(x.text)}</div>`).join('')};
  list();openList=list;mod.classList.add('on')}
+function frameCard(n){const me=n===S.name,src=me?S:(CREDS[n]||{}),f=src.photo;
+ const done=async x=>{if(me){S.pphoto=x;await saveCred()}else{const c={...(CREDS[n]||{}),pphoto:x};CREDS[n]=c;save();if(db)try{await db.collection('creds').doc(slug(n)).set({...Object.fromEntries(CK.map(k=>[k,c[k]??null])),name:n,ts:Date.now()})}catch(e){}}paintPersonas();toast('¡Foto encuadrada!')};
+ if(f&&String(f).startsWith('data:image/')){const im=new Image();im.onload=()=>openCrop(im,146/110,440,done);im.src=f}else pick(done,440,146/110)}
 function openCred(n){const p=person(n),me=n===S.name,st={...(me?S:(CREDS[n]||{})),who:n};mod.classList.add('pmod');
  sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><div class="pm-l">${me?'Tu credencial':'La credencial de '+esc(p.nick||p.no.split(' ')[0])}</div><div class="cwrap">${CARD}</div>
  ${CREDS[n]||me?'':'<div class="pm-n">Todavía no la personalizó ;)</div>'}<div class="pm-row">${me?'<button class="btn" data-e="1" style="background:'+tc()+'">Editar la mía</button>':'<button class="btn" data-w="1" style="background:'+TEAMS[p.team][1]+'">Escribile algo</button>'}${me||ADMIN?'<button class="btn" data-pm="1" style="background:#fff;color:#2b2b2e;border:1.5px solid #dedbd3">'+(me?'Tu':'Su')+' primer modelo ✦</button>':''}</div>`;
