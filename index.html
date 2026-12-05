@@ -659,7 +659,7 @@ function frameCard(n){const me=n===S.name,src=me?S:(CREDS[n]||{}),f=src.photo;
  if(f&&String(f).startsWith('data:image/')){const im=new Image();im.onload=()=>openCrop(im,146/110,440,done);im.src=f}else pick(done,440,146/110)}
 function openCred(n){const p=person(n),me=n===S.name,st={...(me?S:(CREDS[n]||{})),who:n};mod.classList.add('pmod');
  sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><div class="pm-l">${me?'Tu credencial':'La credencial de '+esc(p.nick||p.no.split(' ')[0])}</div><div class="cwrap">${CARD}</div>
- ${CREDS[n]||me?'':'<div class="pm-n">Todavía no la personalizó ;)</div>'}<div class="pm-row">${me?'<button class="btn" data-e="1" style="background:'+tc()+'">Editar la mía</button>':'<button class="btn" data-w="1" style="background:'+TEAMS[p.team][1]+'">Escribile algo</button>'}${me||ADMIN?'<button class="btn" data-pm="1" style="background:#fff;color:#2b2b2e;border:1.5px solid #dedbd3">'+(me?'Tu':'Su')+' primer modelo ✦</button>':''}</div>`;
+ ${CREDS[n]||me?'':'<div class="pm-n">Todavía no la personalizó ;(</div>'}<div class="pm-row">${me?'<button class="btn" data-e="1" style="background:'+tc()+'">Editar la mía</button>':'<button class="btn" data-w="1" style="background:'+TEAMS[p.team][1]+'">Escribile algo</button>'}${me?'<button class="btn" data-pm="1" style="background:#fff;color:#2b2b2e;border:1.5px solid #dedbd3">'+(me?'Tu':'Su')+' primer modelo ✦</button>':''}</div>`;
  const c=$('.card',sh);paintOne(c,st,false);c.classList.add('bump');
  $('.x',sh).onclick=closeM;
  sh.onclick=e=>{const d=e.target.dataset;if(d.e){closeM();draft=Object.fromEntries(CK.map(k=>[k,S[k]]));go('perso')}if(d.w){closeM();pGrid.onclick({target:{dataset:{n},closest:()=>null}})}if(d.pm)openPM(n)};
