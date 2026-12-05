@@ -153,6 +153,7 @@ input.f.v,textarea.f.v{background:#fff}
 body.admin .admtag{display:block}
 #admb{display:none;position:fixed;right:10px;top:10px;z-index:45;height:30px;padding:0 12px;border:0;border-radius:99px;background:#2b2b2e;color:#f6dc7a;font:700 11px Montserrat;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 body.admin #admb{display:block}
+#admx{display:none;position:fixed;right:10px;top:46px;z-index:45;height:30px;padding:0 12px;border:0;border-radius:99px;background:#fff;color:#2b2b2e;font:700 11px Montserrat;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)}body.admin #admx{display:block}
 #crop{position:fixed;inset:0;z-index:90;background:rgba(20,18,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;animation:rise .25s}
 .cr-t{font:800 22px Montserrat;color:#fff}.cr-s{font:500 12px Montserrat;color:#bbb;text-align:center;margin-top:-8px}
 .cr-f{position:relative;overflow:hidden;background:#000;border-radius:6px;touch-action:none;cursor:grab;box-shadow:0 0 0 3px #fff,0 10px 30px rgba(0,0,0,.5)}
@@ -684,7 +685,20 @@ function openCred(n){const p=person(n),me=n===S.name,st={...(me?S:(CREDS[n]||{})
  $('.x',sh).onclick=closeM;
  sh.onclick=e=>{const d=e.target.dataset;if(d.e){closeM();draft=Object.fromEntries(CK.map(k=>[k,S[k]]));go('perso')}if(d.w){closeM();pGrid.onclick({target:{dataset:{n},closest:()=>null}})}if(d.pm)openPM(n)};
  openList=null;mod.classList.add('on')}
-document.body.insertAdjacentHTML('beforeend','<button id="admb">♛ Admin · cambiar perfil</button>');$('#admb').onclick=()=>{ht=S.team;go('hola')};
+document.body.insertAdjacentHTML('beforeend','<button id="admb">♛ Admin · cambiar perfil</button><button id="admx">⇄ Pasar datos</button>');
+$('#admx').onclick=()=>{if(!db)return toast('Todavía cargando…');if(!db.sb){const L={};Object.entries(likes).forEach(([k,v])=>L[k]=v);
+  const out=JSON.stringify({posts,likes:L,creds:CREDS,fotos,primer:PRIMER});
+  navigator.clipboard.writeText(out).then(()=>toast('¡Copiado! Ahora pegalo en barco-um.vercel.app'),()=>toast('No se pudo copiar'));return}
+ mod.classList.add('pmod');sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><h3>Pegar datos</h3><p class="s">Pegá lo que copiaste en la página de Claude.</p><textarea style="min-height:140px" aria-label="Datos"></textarea><div class="pm-row"><button class="btn" data-im="1">Subir todo</button></div><p class="s st"></p>`;
+ $('.x',sh).onclick=closeM;openList=null;mod.classList.add('on');
+ $('[data-im]',sh).onclick=async()=>{let d;try{d=JSON.parse($('textarea',sh).value)}catch(e){return toast('Eso no parece lo copiado')}const st=$('.st',sh);let n=0;
+  const put=async(c,id,v)=>{await db.collection(c).doc(id).set(v);st.textContent='Subidos: '+(++n)};
+  try{for(const p of d.posts||[])if(p&&p.id)await put('posts',p.id,p);
+   for(const [k,v] of Object.entries(d.likes||{}))await put('likes',k,{n:+v||0});
+   for(const [nm,c] of Object.entries(d.creds||{}))await put('creds',slug(nm),{...Object.fromEntries(CK.map(k=>[k,c[k]??null])),name:nm,ts:Date.now()});
+   for(const [k,v] of Object.entries(d.fotos||{}))if(v)await put('fotos',k,{img:v});
+   for(const [k,v] of Object.entries(d.primer||{}))if(v)await put('primer',k,{img:v});
+   st.textContent='¡Listo! '+n+' cosas subidas';confetti(innerWidth/2,innerHeight/2)}catch(e){st.textContent='Error: '+(e.message||e)}}};$('#admb').onclick=()=>{ht=S.team;go('hola')};
 let tt;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2b2b2e;color:#fff;font:700 13px Montserrat;padding:12px 18px;border-radius:99px;z-index:60;transition:opacity .3s';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1800)}
 var openList=null;const mod=$('#mod'),sh=$('#sh');
 mod.onclick=e=>{if(e.target===mod)closeM()};
