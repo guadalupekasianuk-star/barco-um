@@ -263,6 +263,7 @@ if(!Object.keys(CREDS).length&&(S.firma||S.photo||S.draw))CREDS[S.name]=Object.f
 const slug=n=>n.normalize('NFD').replace(/[^\w]/g,'').toLowerCase();
 let DEV;try{DEV=localStorage.getItem('um-dev')||Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('um-dev',DEV)}catch(e){DEV='x'+Math.random()}
 let CLAIMS={};try{CLAIMS=JSON.parse(localStorage.getItem('um-claims')||'{}')}catch(e){}
+{const g='Giuliana Angela Sordelli Cinello';if(CLAIMS[g]){delete CLAIMS[g];try{localStorage.setItem('um-claims',JSON.stringify(CLAIMS))}catch(e){}}}
 let ADMIN=false;try{ADMIN=localStorage.getItem('um-admin')==='1'}catch(e){}
 if(ADMIN)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('admin'));
 const ADMIN_NAME='Guadalupe Paz';
