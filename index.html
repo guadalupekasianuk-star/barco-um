@@ -273,7 +273,7 @@ let ADMIN=false;try{ADMIN=localStorage.getItem('um-admin')==='1'}catch(e){}
 if(ADMIN)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('admin'));
 const ADMIN_NAME='Guadalupe Paz';
 const taken=n=>!ADMIN&&(n===ADMIN_NAME||(CLAIMS[n]&&CLAIMS[n]!==DEV));
-async function choose(n){if(taken(n))return toast('Ese nombre ya está en uso');
+async function choose(n,force){if(!force&&taken(n))return toast('Ese nombre ya está en uso');
  if(S.in&&!ADMIN&&n!==S.name)return toast('Ya elegiste tu nombre ;)');
  if(ADMIN){S.name=n;S.team=person(n).team;S.in=true;loadPerson(n);save();toast('Modo admin: estás en el perfil de '+(person(n).nick||person(n).no));go('ficha');return}
  const prev=S.name;if(S.in&&prev!==n&&CLAIMS[prev]===DEV){delete CLAIMS[prev];if(db)try{await db.collection('claims').doc(slug(prev)).delete()}catch(e){}}
@@ -331,7 +331,9 @@ dots.innerHTML=DOTS.map((t,i)=>`<b data-t="${t}" style="background:${TEAMS[t][1]
 dots.onclick=e=>{const t=e.target.dataset.t;if(t){ht=+t;render('hola')}};
 const admTag=el('hola','<div class="o admtag" style="left:24px;top:666px;width:342px">♛ Modo admin: podés entrar a cualquier perfil</div>');
 const hl=el('hola','<div class="o paper" style="left:0;top:690px;width:390px;padding:6px 24px 26px;background-position:0 -690px"></div>');
-hl.onclick=e=>{const r=e.target.closest('[data-n]');if(!r)return;if(r.dataset.n===ADMIN_NAME&&!ADMIN)return askPin();if(!r.classList.contains('used'))choose(r.dataset.n)};
+hl.onclick=e=>{const r=e.target.closest('[data-n]');if(!r)return;if(r.dataset.n===ADMIN_NAME&&!ADMIN)return askPin();if(!r.classList.contains('used'))choose(r.dataset.n);else askReclaim(r.dataset.n)};
+function askReclaim(n){if(S.in&&n!==S.name)return toast('Ya elegiste tu nombre ;)');mod.classList.add('pmod');sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><div class="pm-l">Perfil en uso</div><h3 style="margin-top:8px">¿Sos ${esc(n)}?</h3><p class="s">Este perfil está abierto en otro navegador (pasa si abriste el link desde Instagram, WhatsApp u otra app). Si sos vos, entrá igual: tus fotos y tu credencial siguen ahí y el otro navegador se cierra.</p><div class="pm-row"><button class="btn" data-ok="1">Sí, soy yo</button></div>`;
+ $('.x',sh).onclick=closeM;$('[data-ok]',sh).onclick=()=>{closeM();choose(n,true)};openList=null;mod.classList.add('on')}
 function askPin(){mod.classList.add('pmod');sh.innerHTML=`<button class="x" aria-label="Cerrar">×</button><div class="pm-l">Perfil protegido</div><h3 style="margin-top:8px">¿Sos Guadalupe?</h3><p class="s">Poné tu código de admin para entrar.</p><input type="password" inputmode="text" autocomplete="off" style="width:100%;height:46px;border:1px solid #dedbd3;border-radius:14px;padding:0 14px;font:600 16px Montserrat" aria-label="Código"><div class="pm-row"><button class="btn" data-ok="1">Entrar</button></div><p class="s pinerr" style="color:#a22140;display:none">Código incorrecto</p>`;
  const i=$('input',sh);$('.x',sh).onclick=closeM;const go2=()=>{if(i.value.trim().toLowerCase()==='barcoum2026'){ADMIN=true;try{localStorage.setItem('um-admin','1')}catch(e){}document.body.classList.add('admin');closeM();choose(ADMIN_NAME)}else{$('.pinerr',sh).style.display='block';i.value='';i.focus()}};
  $('[data-ok]',sh).onclick=go2;i.onkeydown=e=>{if(e.key==='Enter')go2()};openList=null;mod.classList.add('on');setTimeout(()=>i.focus(),200)}
